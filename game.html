@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X O 9×9</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Segoe UI',Tahoma,sans-serif;
+  background:radial-gradient(circle at top,#1b1740,#0d0d1a 55%);
+  color:#e8e8f0;min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:20px;gap:14px;
+}
+h1{font-size:2rem;font-weight:800;letter-spacing:4px;color:#a78bfa;text-shadow:0 0 24px rgba(167,139,250,.4)}
+#top{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:700px;flex-wrap:wrap;gap:10px}
+#status{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+#timer{min-width:54px;padding:6px 10px;border:1px solid #4c1d95;border-radius:18px;color:#ddd6fe;text-align:center;font-variant-numeric:tabular-nums;background:rgba(76,29,149,.18)}
+#timer.warning{color:#fca5a5;border-color:#991b1b;background:rgba(153,27,27,.18);animation:pulse .7s infinite}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;font-size:18px;font-weight:800;transition:.2s}
+.bx{background:#1e3a8a;color:#93c5fd;box-shadow:0 0 10px rgba(59,130,246,.4)}
+.bo{background:#831843;color:#f9a8d4;box-shadow:0 0 10px rgba(244,114,182,.4)}
+.bd{background:#374151;color:#d1d5db}.bs{background:#7f1d1d;color:#fecaca}
+#controls{display:flex;flex-direction:column;gap:8px;align-items:flex-end}.btn-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+button{padding:7px 15px;border-radius:20px;border:1.5px solid #4b5563;background:rgba(10,10,20,.4);color:#c7c7d5;font-size:13px;font-weight:600;cursor:pointer;transition:.15s}
+button:hover{border-color:#7c3aed;color:#fff;transform:translateY(-1px)}
+button.active{background:#7c3aed;color:#fff;border-color:#7c3aed;box-shadow:0 0 12px rgba(124,58,237,.45)}
+button.danger{border-color:#7f1d1d;color:#fecaca}button.danger:hover{background:#7f1d1d}
+#diff-row{display:none}#diff-row.show{display:flex}
+#board-wrap{position:relative;width:660px;height:660px}
+canvas{display:block;width:660px;height:660px;border-radius:14px;border:1px solid #292954;background:#13132a;cursor:pointer;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+canvas.wait{cursor:default;filter:saturate(.8)}
+#overlay{display:none;position:absolute;inset:0;background:rgba(8,8,20,.92);border-radius:14px;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:10;backdrop-filter:blur(5px)}
+#overlay.show{display:flex}#win-text{font-size:40px;font-weight:800;text-align:center;line-height:1.4}
+#btn-new2{padding:12px 32px;border-radius:24px;background:#7c3aed;color:#fff;font-size:16px;font-weight:700;border:none;box-shadow:0 0 18px rgba(124,58,237,.45)}
+#score-row{display:flex;gap:24px;font-size:14px;color:#9ca3af}.sc{display:flex;gap:6px;align-items:center}.sc span:last-child{font-size:19px;font-weight:700}
+.cx{color:#60a5fa}.co{color:#f472b6}.cd{color:#9ca3af}
+#think{display:none;font-size:13px;color:#a78bfa;animation:pulse .9s infinite}@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+#help-panel{display:none;max-width:700px;background:rgba(15,15,35,.92);border:1px solid #34345f;border-radius:14px;padding:16px;line-height:1.8;color:#d8d8e8;box-shadow:0 14px 40px rgba(0,0,0,.28)}
+#help-panel.show{display:block}
+#help-panel h2{font-size:18px;margin-bottom:8px;color:#c4b5fd}
+#help-panel ul{padding-right:22px}
+#help-panel .oop{margin-top:10px;color:#a5b4fc;font-size:13px}
+#message-box{min-height:28px;max-width:700px;text-align:center;font-size:15px;font-weight:700;color:#c4b5fd}
+#name-row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:700px;width:100%}
+.name-box{display:flex;align-items:center;gap:6px;background:rgba(15,15,35,.72);border:1px solid #34345f;border-radius:20px;padding:6px 10px;color:#c7c7d5;font-size:13px}
+.name-box input{width:120px;background:#111126;color:#fff;border:1px solid #4b5563;border-radius:14px;padding:6px 9px;outline:none}
+.name-box input:focus{border-color:#7c3aed}
+
+#welcome-screen{position:fixed;inset:0;background:radial-gradient(circle at top,#312e81,#090914 60%);z-index:50;display:flex;align-items:center;justify-content:center;padding:22px}
+#welcome-card{width:min(760px,96vw);background:rgba(14,14,34,.94);border:1px solid #4c1d95;border-radius:24px;padding:32px;box-shadow:0 25px 80px rgba(0,0,0,.45);text-align:center}
+#welcome-card h2{font-size:42px;letter-spacing:5px;color:#c4b5fd;margin-bottom:10px;text-shadow:0 0 26px rgba(167,139,250,.45)}
+#welcome-card p{color:#d8d8e8;line-height:1.8;margin:10px auto;max-width:620px}
+#welcome-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+.start-btn{background:#7c3aed;color:#fff;border-color:#7c3aed;padding:12px 34px;font-size:16px;border-radius:28px;box-shadow:0 0 18px rgba(124,58,237,.45)}
+#welcome-details{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;text-align:center}
+.detail-card{background:rgba(30,30,62,.65);border:1px solid #34345f;border-radius:16px;padding:12px;color:#c7d2fe;font-size:13px;line-height:1.6}
+#small-event{min-height:24px;max-width:700px;text-align:center;font-size:14px;font-weight:700;color:#facc15}
+@media(max-width:700px){#welcome-details{grid-template-columns:1fr}#welcome-card h2{font-size:30px}}
+
+@media(max-width:700px){#board-wrap,canvas{width:min(98vw,400px);height:min(98vw,400px)}.name-box input{width:105px}}
+</style>
+</head>
+<body>
+
+<div id="welcome-screen">
+  <div id="welcome-card">
+    <h2>X O 9×9</h2>
+    <p>משחק אסטרטגיה מתקדם בסגנון איקס־עיגול מורחב. המטרה היא לנצח בלוחות קטנים כדי ליצור רצף בלוח הגדול.</p>
+    <div id="welcome-details">
+      <div class="detail-card"><b>מצבי משחק</b><br>שחקן מול שחקן או שחקן מול מחשב</div>
+      <div class="detail-card"><b>רמות קושי</b><br>קל, בינוני וקשה מול המחשב</div>
+      <div class="detail-card"><b>מטרה</b><br>שלושה לוחות קטנים ברצף מנצחים את המשחק</div>
+    </div>
+    <div id="welcome-actions">
+      <button class="start-btn" onclick="startFromWelcome()">התחל משחק</button>
+      <button onclick="startFromWelcome(true)">הסבר לפני התחלה</button>
+    </div>
+  </div>
+</div>
+
+<h1>X O 9×9</h1>
+
+<div id="name-row">
+  <label class="name-box">שם שחקן X:<input id="name-x" value="שחקן X" oninput="updateNames()"></label>
+  <label class="name-box">שם שחקן O:<input id="name-o" value="שחקן O" oninput="updateNames()"></label>
+</div>
+
+<div id="top">
+  <div id="status">
+    <span class="badge bx" id="badge">X</span>
+    <span id="status-txt">תור של X</span>
+    <span id="timer">00:30</span>
+    <span id="think">המחשב חושב...</span>
+  </div>
+  <div id="controls">
+    <div class="btn-row">
+      <button class="active" id="btn-pvp" onclick="setMode('pvp')">שחקן vs שחקן</button>
+      <button id="btn-pvc" onclick="setMode('pvc')">שחקן מול מחשב</button>
+      <button id="btn-new" onclick="newGame(true)">משחק חדש</button>
+      <button id="btn-power" onclick="togglePower()">כיבוי משחק</button>
+      <button id="btn-help" onclick="toggleHelp()">איך משחקים?</button>
+      <button class="danger" id="btn-stop" onclick="togglePause()">השהה משחק</button>
+      <button id="btn-sound" onclick="toggleSound()">🔊 צליל</button>
+      <button onclick="resetScores()">איפוס ניקוד</button>
+    </div>
+    <div class="btn-row" id="diff-row">
+      <span style="color:#9ca3af;font-size:13px;align-self:center">רמה:</span>
+      <button class="active" id="d-easy" onclick="setDiff('easy')">קל</button>
+      <button id="d-medium" onclick="setDiff('medium')">בינוני</button>
+      <button id="d-hard" onclick="setDiff('hard')">קשה</button>
+    </div>
+  </div>
+</div>
+
+<div id="board-wrap">
+  <canvas id="c" width="660" height="660"></canvas>
+  <div id="overlay">
+    <div id="win-text"></div>
+    <button id="btn-new2" onclick="newGame(true)">משחק חדש</button>
+  </div>
+</div>
+
+<div id="score-row">
+  <div class="sc cx"><span>✕</span><span id="sc-x">0</span></div>
+  <div class="sc cd"><span>תיקו</span><span id="sc-d">0</span></div>
+  <div class="sc co"><span>○</span><span id="sc-o">0</span></div>
+</div>
+
+<div id="message-box">בהצלחה! נסה לשלוט בלוחות הקטנים כדי לנצח בלוח הגדול.</div>
+<div id="small-event"></div>
+
+<div id="help-panel">
+  <h2>איך משחקים ומנצחים?</h2>
+  <ul>
+    <li>המטרה היא לנצח בשלושה לוחות קטנים ברצף: שורה, עמודה או אלכסון בלוח הגדול.</li>
+    <li>כל לוח קטן הוא משחק איקס־עיגול רגיל בגודל 3×3.</li>
+    <li>המקום שבו שיחקת בתוך הלוח הקטן קובע לאיזה לוח קטן היריב חייב ללכת בתור הבא.</li>
+    <li>אם הלוח שאליו היריב נשלח כבר מלא או סגור, הוא רשאי לבחור כל לוח פתוח.</li>
+    <li>כדי לנצח, כדאי לתפוס מרכזים, לחסום איומים, ולתכנן לאן אתה שולח את היריב במהלך הבא.</li>
+  </ul>
+  <div class="oop">אפשר לשנות את שמות השחקנים מלמעלה. במצב נגד מחשב, שחקן O הוא המחשב.</div>
+</div>
+
+<script>
+const canvas=document.getElementById('c');
+const ctx=canvas.getContext('2d');
+const S=660,CELL=S/9,SMALL=S/3;
+let state=null,mode='pvp',diff='easy',waiting=false;
+let soundOn=true,audioCtx=null,lastWinner='',lastSmallEventKey='';
+let hoverCell=null,turnTimer=null,timerRemaining=30,timerStateKey='';
+let winAnimationStart=0;
+let playerNames={X:'שחקן X',O:'שחקן O'};
+const winMessages={X:['אלוף! {name} ניצח את הלוח הגדול!','מהלך חכם! {name} השלים רצף וניצח!','ניצחון יפה ל־{name}!'],O:['ניצחון מצוין ל־{name}!','{name} השתלט על הלוח הגדול!','מהלך חזק! {name} ניצח!'],D:['משחק צמוד מאוד — תיקו!','אין מנצח הפעם, תיקו מכובד!']};
+const smallBoardMessages={X:['{name} כבש לוח קטן!','יופי! {name} השלים שלישייה בלוח קטן.','מהלך מוצלח — {name} זכה בלוח קטן.'],O:['{name} כבש לוח קטן!','יופי! {name} השלים שלישייה בלוח קטן.','מהלך מוצלח — {name} זכה בלוח קטן.']};
+
+function cleanName(value,fallback){
+  const name=(value||'').trim();
+  return name.length?name:fallback;
+}
+
+function updateNames(){
+  playerNames.X=cleanName(document.getElementById('name-x').value,'שחקן X');
+  playerNames.O=mode==='pvc'?'המחשב':cleanName(document.getElementById('name-o').value,'שחקן O');
+  if(state)render();
+}
+
+function playerName(symbol){
+  return symbol==='X'?playerNames.X:playerNames.O;
+}
+
+function formatMessage(text,symbol){
+  return text.replace('{name}',playerName(symbol));
+}
+
+async function api(action,payload={}){
+  const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...payload})});
+  return response.json();
+}
+
+function initAudio(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+}
+
+function beep(freq=520,duration=.08,type='sine',volume=.08,delay=0){
+  if(!soundOn)return;
+  initAudio();
+  const t=audioCtx.currentTime+delay;
+  const osc=audioCtx.createOscillator();
+  const gain=audioCtx.createGain();
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,t);
+  gain.gain.setValueAtTime(0,t);
+  gain.gain.linearRampToValueAtTime(volume,t+.01);
+  gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  osc.connect(gain);gain.connect(audioCtx.destination);
+  osc.start(t);osc.stop(t+duration+.02);
+}
+
+function playStart(){beep(392,.11,'triangle',.07,0);beep(523,.11,'triangle',.07,.12);beep(659,.15,'triangle',.08,.25)}
+function playClick(){beep(520,.055,'triangle',.055)}
+function playTurn(player){player==='X'?beep(470,.06,'sine',.055):beep(650,.06,'sine',.055)}
+function playWin(){beep(523,.12,'sine',.09,0);beep(659,.12,'sine',.09,.13);beep(784,.2,'sine',.1,.27)}
+function playLose(){beep(392,.14,'triangle',.08,0);beep(330,.16,'triangle',.08,.15);beep(247,.24,'triangle',.09,.32)}
+function playDraw(){beep(330,.12,'triangle',.07,0);beep(294,.16,'triangle',.07,.14)}
+function playStop(){beep(220,.2,'sawtooth',.06,0)}
+
+function toggleSound(){
+  soundOn=!soundOn;
+  document.getElementById('btn-sound').textContent=soundOn?'🔊 צליל':'🔇 מושתק';
+  if(soundOn)playClick();
+}
+
+async function newGame(withSound=false){
+  state=await api('new',{mode,diff});
+  waiting=false;lastWinner='';lastSmallEventKey='';
+  resetTurnTimer();
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('think').style.display='none';
+  canvas.classList.remove('wait');
+  document.getElementById('btn-stop').textContent='השהה משחק';
+  updateNames();
+  setMessage('משחק חדש התחיל. בהצלחה!');
+  document.getElementById('small-event').textContent='';
+  render();
+  if(withSound)playStart();
+}
+
+async function togglePause(){
+  if(!state||state.winner)return;
+  state=await api('pause');
+  waiting=false;
+  document.getElementById('think').style.display='none';
+  const paused=state.paused;
+  document.getElementById('btn-stop').textContent=paused?'המשך משחק':'השהה משחק';
+  canvas.classList.toggle('wait',paused);
+  setMessage(paused?'המשחק הושהה. לחץ המשך משחק כדי להמשיך מאותה נקודה.':'המשחק ממשיך מאותה נקודה.');
+  playStop();
+  render();
+}
+
+async function resetScores(){
+  state=await api('reset_scores');
+  setMessage('הניקוד אופס.');
+  playClick();
+  render();
+}
+
+async function togglePower(){
+  state=await api('power');
+  waiting=false;
+  document.getElementById('think').style.display='none';
+  canvas.classList.toggle('wait',!state.powered_on);
+  document.getElementById('btn-power').textContent=state.powered_on?'כיבוי משחק':'הדלקת משחק';
+  document.getElementById('btn-stop').disabled=!state.powered_on;
+  document.getElementById('overlay').classList.remove('show');
+  lastWinner='';lastSmallEventKey='';
+  resetTurnTimer();
+  if(state.powered_on){
+    setMessage('המשחק הופעל. אפשר להתחיל לשחק.');
+    playStart();
+  }else{
+    setMessage('המשחק כבוי. לחץ על הדלקת משחק כדי להתחיל.');
+    playStop();
+  }
+  render();
+}
+
+function resetTurnTimer(){
+  if(turnTimer)clearInterval(turnTimer);
+  turnTimer=null;timerRemaining=30;timerStateKey='';
+  updateTimerText();
+}
+
+function updateTimerText(){
+  const timer=document.getElementById('timer');
+  timer.textContent='00:'+String(Math.max(0,timerRemaining)).padStart(2,'0');
+  timer.classList.toggle('warning',timerRemaining<=5);
+}
+
+function syncTurnTimer(){
+  if(!state||state.winner||state.paused||!state.powered_on||(mode==='pvc'&&state.turn==='O')){
+    if(turnTimer)clearInterval(turnTimer);
+    turnTimer=null;
+    return;
+  }
+  const key=state.stats.total_games+'-'+state.stats.moves+'-'+state.turn;
+  if(key===timerStateKey&&turnTimer)return;
+  if(turnTimer)clearInterval(turnTimer);
+  timerStateKey=key;timerRemaining=30;updateTimerText();
+  turnTimer=setInterval(async()=>{
+    timerRemaining--;updateTimerText();
+    if(timerRemaining<=0){
+      clearInterval(turnTimer);turnTimer=null;
+      await playTimeoutMove();
+    }
+  },1000);
+}
+
+async function playTimeoutMove(){
+  if(waiting||!state||state.winner||state.paused||!state.powered_on)return;
+  waiting=true;
+  const timedOutPlayer=playerName(state.turn);
+  const result=await api('timeout_move');
+  state=result.state;waiting=false;
+  setMessage('הזמן של '+timedOutPlayer+' נגמר — בוצע מהלך אוטומטי.');
+  playClick();render();
+  if(mode==='pvc'&&!state.winner&&state.turn==='O')await requestComputerMove();
+}
+
+async function requestComputerMove(){
+  waiting=true;canvas.classList.add('wait');
+  document.getElementById('think').style.display='inline';
+  const delay=diff==='easy'?260:diff==='medium'?490:760;
+  await new Promise(resolve=>setTimeout(resolve,delay));
+  const aiResult=await api('ai_move');
+  state=aiResult.state;
+  playClick();
+  if(!state.winner)playTurn(state.turn);
+  waiting=false;canvas.classList.remove('wait');
+  document.getElementById('think').style.display='none';
+  render();
+}
+
+function toggleHelp(){
+  document.getElementById('help-panel').classList.toggle('show');
+}
+
+function setMessage(text){
+  document.getElementById('message-box').textContent=text;
+}
+
+function randomMessage(list){
+  return list[Math.floor(Math.random()*list.length)];
+}
+
+function startFromWelcome(showHelp=false){
+  document.getElementById('welcome-screen').style.display='none';
+  if(showHelp){document.getElementById('help-panel').classList.add('show');}
+  setMessage('בחר מהלך ראשון והתחל לשחק.');
+}
+
+async function setMode(selectedMode){
+  mode=selectedMode;
+  document.getElementById('btn-pvp').classList.toggle('active',mode==='pvp');
+  document.getElementById('btn-pvc').classList.toggle('active',mode==='pvc');
+  document.getElementById('diff-row').classList.toggle('show',mode==='pvc');
+  document.getElementById('name-o').disabled = mode==='pvc';
+  if(mode==='pvc') document.getElementById('name-o').value='המחשב';
+  else if(document.getElementById('name-o').value==='המחשב') document.getElementById('name-o').value='שחקן O';
+  updateNames();
+  await newGame(true);
+}
+
+async function setDiff(selectedDiff){
+  diff=selectedDiff;
+  ['easy','medium','hard'].forEach(level=>document.getElementById('d-'+level).classList.toggle('active',level===diff));
+  await newGame(true);
+}
+
+canvas.addEventListener('click',async event=>{
+  if(!state||state.winner||state.paused||waiting)return;
+  if(mode==='pvc'&&state.turn==='O')return;
+
+  const rect=canvas.getBoundingClientRect();
+  const scaleX=660/rect.width,scaleY=660/rect.height;
+  const px=(event.clientX-rect.left)*scaleX;
+  const py=(event.clientY-rect.top)*scaleY;
+  const col=Math.floor(px/CELL),row=Math.floor(py/CELL);
+
+  const result=await api('move',{row,col});
+  if(!result.ok)return;
+
+  playClick();
+  state=result.state;
+  if(!state.winner)playTurn(state.turn);
+  render();
+
+  if(mode==='pvc'&&!state.winner){
+    await requestComputerMove();
+  }
+});
+
+canvas.addEventListener('mousemove',event=>{
+  const rect=canvas.getBoundingClientRect();
+  const col=Math.floor((event.clientX-rect.left)*(660/rect.width)/CELL);
+  const row=Math.floor((event.clientY-rect.top)*(660/rect.height)/CELL);
+  const next={row,col};
+  if(!hoverCell||hoverCell.row!==row||hoverCell.col!==col){hoverCell=next;render();}
+});
+
+canvas.addEventListener('mouseleave',()=>{hoverCell=null;render();});
+
+function isLegalCell(row,col){
+  if(!state||state.winner||state.paused||!state.powered_on||waiting)return false;
+  if(row<0||row>8||col<0||col>8||state.board[row][col])return false;
+  const bigRow=Math.floor(row/3),bigCol=Math.floor(col/3);
+  if(state.big[bigRow][bigCol])return false;
+  return !state.next_big||(state.next_big[0]===bigRow&&state.next_big[1]===bigCol);
+}
+
+function render(){
+  if(!state)return;
+  const {board,big,turn,next_big,winner,scores,paused,powered_on}=state;
+  ctx.clearRect(0,0,S,S);
+
+  if(next_big&&!winner&&!paused){
+    const [nextRow,nextCol]=next_big;
+    ctx.fillStyle='rgba(109,40,217,.16)';
+    roundedRect(ctx,nextCol*SMALL+1,nextRow*SMALL+1,SMALL-2,SMALL-2,9);ctx.fill();
+  }
+
+  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){
+    const value=big[br][bc];if(!value)continue;
+    ctx.fillStyle=value==='X'?'rgba(30,58,138,.30)':value==='O'?'rgba(131,24,67,.30)':'rgba(70,70,85,.24)';
+    ctx.fillRect(bc*SMALL,br*SMALL,SMALL,SMALL);
+  }
+
+  for(let row=0;row<9;row++)for(let col=0;col<9;col++){
+    if(!isLegalCell(row,col))continue;
+    const hovered=hoverCell&&hoverCell.row===row&&hoverCell.col===col;
+    ctx.fillStyle=hovered?'rgba(196,181,253,.24)':'rgba(167,139,250,.07)';
+    ctx.fillRect(col*CELL+4,row*CELL+4,CELL-8,CELL-8);
+    ctx.beginPath();ctx.arc(col*CELL+CELL/2,row*CELL+CELL/2,hovered?5:3,0,Math.PI*2);
+    ctx.fillStyle=hovered?'#ddd6fe':'rgba(196,181,253,.55)';ctx.fill();
+  }
+
+  for(let row=0;row<9;row++)for(let col=0;col<9;col++){
+    if(!board[row][col])continue;
+    const cx=col*CELL+CELL/2,cy=row*CELL+CELL/2,size=CELL*.27;
+    ctx.lineCap='round';
+    if(board[row][col]==='X'){
+      ctx.strokeStyle='#60a5fa';ctx.lineWidth=2.7;
+      ctx.beginPath();ctx.moveTo(cx-size,cy-size);ctx.lineTo(cx+size,cy+size);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(cx+size,cy-size);ctx.lineTo(cx-size,cy+size);ctx.stroke();
+    }else{
+      ctx.strokeStyle='#f472b6';ctx.lineWidth=2.7;
+      ctx.beginPath();ctx.arc(cx,cy,size,0,Math.PI*2);ctx.stroke();
+    }
+  }
+
+  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){
+    const value=big[br][bc];if(!value||value==='D')continue;
+    const cx=bc*SMALL+SMALL/2,cy=br*SMALL+SMALL/2,size=SMALL*.27;
+    ctx.globalAlpha=.78;ctx.lineCap='round';
+    if(value==='X'){
+      ctx.strokeStyle='#93c5fd';ctx.lineWidth=11;
+      ctx.beginPath();ctx.moveTo(cx-size,cy-size);ctx.lineTo(cx+size,cy+size);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(cx+size,cy-size);ctx.lineTo(cx-size,cy+size);ctx.stroke();
+    }else{
+      ctx.strokeStyle='#f9a8d4';ctx.lineWidth=11;
+      ctx.beginPath();ctx.arc(cx,cy,size,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  }
+
+  for(let i=0;i<=9;i++){
+    const major=i%3===0;
+    ctx.strokeStyle=major?'#7c3aed':'#24264a';ctx.lineWidth=major?3.2:1;
+    ctx.beginPath();ctx.moveTo(i*CELL,0);ctx.lineTo(i*CELL,S);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,i*CELL);ctx.lineTo(S,i*CELL);ctx.stroke();
+  }
+
+  if(winner&&lastWinner!==winner){
+    if(winner==='D')playDraw();
+    else if(winner==='O'&&mode==='pvc')playLose();
+    else playWin();
+    lastWinner=winner;
+    winAnimationStart=performance.now();
+    setTimeout(()=>{if(state&&state.winner===winner)showOverlay(winner);},700);
+  }
+
+  if(winner&&winner!=='D'){
+    drawWinningLine(big,winner);
+  }
+
+  updateStatus(winner,turn,scores,paused,powered_on);
+  showLastSmallBoardEvent();
+  syncTurnTimer();
+}
+
+function getWinningLine(grid,player){
+  const lines=[
+    [[0,0],[0,1],[0,2]],[[1,0],[1,1],[1,2]],[[2,0],[2,1],[2,2]],
+    [[0,0],[1,0],[2,0]],[[0,1],[1,1],[2,1]],[[0,2],[1,2],[2,2]],
+    [[0,0],[1,1],[2,2]],[[0,2],[1,1],[2,0]]
+  ];
+  return lines.find(line=>line.every(([row,col])=>grid[row][col]===player))||null;
+}
+
+function drawWinningLine(grid,player){
+  const line=getWinningLine(grid,player);if(!line)return;
+  const elapsed=Math.max(0,performance.now()-winAnimationStart);
+  const progress=Math.min(1,elapsed/650);
+  const [start,,end]=line;
+  const x1=start[1]*SMALL+SMALL/2,y1=start[0]*SMALL+SMALL/2;
+  const x2=end[1]*SMALL+SMALL/2,y2=end[0]*SMALL+SMALL/2;
+  ctx.save();ctx.lineCap='round';ctx.lineWidth=13;
+  ctx.strokeStyle=player==='X'?'#dbeafe':'#fce7f3';
+  ctx.shadowColor=player==='X'?'#3b82f6':'#ec4899';ctx.shadowBlur=22;
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1+(x2-x1)*progress,y1+(y2-y1)*progress);ctx.stroke();ctx.restore();
+  if(progress<1)requestAnimationFrame(render);
+}
+
+function updateStatus(winner,turn,scores,paused,poweredOn){
+  const badge=document.getElementById('badge');
+  const statusText=document.getElementById('status-txt');
+
+  if(!poweredOn){
+    badge.textContent='⏻';badge.className='badge bs';statusText.textContent='המשחק כבוי';
+  }else if(paused){
+    badge.textContent='Ⅱ';badge.className='badge bs';statusText.textContent='המשחק בהשהיה';
+  }else if(!winner){
+    badge.textContent=turn;
+    badge.className='badge '+(turn==='X'?'bx':'bo');
+    statusText.textContent='תור של '+playerName(turn);
+  }else if(winner==='D'){
+    badge.textContent='=';badge.className='badge bd';statusText.textContent='תיקו!';
+  }else{
+    badge.textContent=winner==='X'?'✕':'○';
+    badge.className='badge '+(winner==='X'?'bx':'bo');
+    statusText.textContent=winner==='X'?playerName('X')+' ניצח!':playerName('O')+' ניצח!';
+  }
+
+  document.getElementById('sc-x').textContent=scores.X;
+  document.getElementById('sc-o').textContent=scores.O;
+  document.getElementById('sc-d').textContent=scores.D;
+}
+
+function showLastSmallBoardEvent(){
+  if(!state||!state.last_event||state.winner)return;
+  const event=state.last_event;
+  const key=JSON.stringify(event);
+  if(key===lastSmallEventKey)return;
+  lastSmallEventKey=key;
+  if(event.type==='small_win'){
+    const msg=formatMessage(randomMessage(smallBoardMessages[event.player]),event.player);
+    document.getElementById('small-event').textContent=msg+'  (שורה '+event.big_row+', עמודה '+event.big_col+')';
+  }else if(event.type==='small_draw'){
+    document.getElementById('small-event').textContent='הלוח הקטן הסתיים בתיקו. ממשיכים ללוח הבא.';
+  }
+}
+
+function showOverlay(winner){
+  let message='';
+  let plain='';
+  if(winner==='D'){
+    plain=randomMessage(winMessages.D);
+    message='🤝<br><span style="color:#d1d5db">'+plain+'</span>';
+  }else{
+    plain=formatMessage(randomMessage(winMessages[winner]),winner);
+    message=(winner==='O'&&mode==='pvc'?'🤖':'🎉')+'<br><span style="color:'+(winner==='X'?'#93c5fd':'#f9a8d4')+'">'+plain+'</span>';
+  }
+  setMessage(plain);
+  document.getElementById('win-text').innerHTML=message;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function roundedRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);
+  ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);
+  ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
+
+newGame(false);
+</script>
+</body>
+</html>
